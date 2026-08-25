@@ -1,0 +1,109 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id           String             @id @default(uuid())
+  email        String             @unique
+  passwordHash String
+  name         String
+  createdAt    DateTime           @default(now())
+
+  topics       SyllabusTopic[]
+  studyPlans   StudyPlan[]
+  chatMessages ChatMessage[]
+  assessments  Assessment[]
+  attempts     AssessmentAttempt[]
+  settings     UserSettings?
+}
+
+model UserSettings {
+  id           String   @id @default(uuid())
+  userId       String   @unique
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  geminiApiKey String?
+  updatedAt    DateTime @updatedAt
+}
+
+model SyllabusTopic {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topicName   String
+  frequency   Int      @default(1)
+  priority    String   // HIGH, MEDIUM, LOW
+  category    String   @default("Core")
+  createdAt   DateTime @default(now())
+}
+
+model StudyPlan {
+  id          String              @id @default(uuid())
+  userId      String
+  user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  examDate    String
+  dailyHours  Float
+  createdAt   DateTime            @default(now())
+  items       StudyScheduleItem[]
+}
+
+model StudyScheduleItem {
+  id             String    @id @default(uuid())
+  planId         String
+  plan           StudyPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  dayNumber      Int
+  date           String
+  topic          String
+  allocatedHours Float
+  completed      Boolean   @default(false)
+  notes          String?
+}
+
+model ChatMessage {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      String   // user | assistant
+  content   String
+  createdAt DateTime @default(now())
+}
+
+model Assessment {
+  id          String              @id @default(uuid())
+  userId      String
+  user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title       String
+  subject     String
+  createdAt   DateTime            @default(now())
+  questions   Question[]
+  attempts    AssessmentAttempt[]
+}
+
+model Question {
+  id           String     @id @default(uuid())
+  assessmentId String
+  assessment   Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  type         String     // MCQ | SHORT | LONG
+  questionText String
+  optionsJson  String?    // JSON array string for MCQ options
+  answer       String
+  explanation  String
+  difficulty   String     // EASY | MEDIUM | HARD
+}
+
+model AssessmentAttempt {
+  id           String     @id @default(uuid())
+  userId       String
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  assessmentId String
+  assessment   Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  score        Int
+  total        Int
+  percentage   Float
+  answersJson  String     // JSON storing student's given answers
+  createdAt    DateTime   @default(now())
+}
